@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>نجم النصوص – الصدق منجاة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* التنسيقات العامة والخطوط */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f8ff;
+            direction: rtl;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .screen {
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+            background-color: #ffffff;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            display: none;
+            transition: opacity 0.5s ease-in-out; 
+            opacity: 0;
+        }
+        
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        h1 { color: #007bff; font-size: 38px; text-align: center; margin-bottom: 10px; font-weight: 900; }
+        h2 { color: #28a745; font-size: 28px; text-align: center; margin-bottom: 40px; font-weight: 700; }
+
+        /* تنسيق صفحة البداية والإدخال */
+        #start-screen {
+            background: linear-gradient(145deg, #e9f7ff, #ffffff);
+            border: 2px solid #007bff; 
+        }
+
+        .start-form {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            padding: 35px;
+            background: #f8f9fa; 
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .start-form input {
+            width: 100%;
+            padding: 20px; 
+            border: 3px solid #007bff;
+            border-radius: 12px;
+            font-size: 24px; 
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            text-align: right;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); 
+        }
+        
+        .start-btn {
+            background-color: #28a745;
+            padding: 22px;
+            font-size: 26px; 
+            font-weight: 800;
+            border: none;
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            border-bottom: 6px solid #1e7e34;
+            transition: all 0.1s;
+        }
+        
+        /* تنسيق صندوق النص القرائي */
+        .text-box {
+            background-color: #fff8e1;
+            padding: 25px;
+            border-radius: 15px;
+            font-size: 22px;
+            line-height: 1.8;
+            color: #333;
+            text-align: justify;
+            border-right: 5px solid #ffc107;
+            font-weight: 600; 
+        }
+
+        /* تنسيق أزرار الإجابة */
+        .option-button {
+            display: block;
+            width: 100%;
+            margin: 12px 0;
+            padding: 20px;
+            font-size: 24px; 
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            border-bottom: 4px solid #0056b3;
+        }
+        
+        /* تلوين الإجابات */
+        .option-button.correct-answer {
+            background-color: #28a745 !important;
+            border-bottom-color: #1e7e34 !important;
+        }
+
+        .option-button.incorrect-answer {
+            background-color: #dc3545 !important;
+            border-bottom-color: #bd2130 !important;
+        }
+
+        /* تحسين أزرار التحكم (السابق، التالي، التحليل) */
+        .control-buttons-container {
+            margin-top: 25px; 
+            display: flex;
+            justify-content: space-between;
+            gap: 15px; 
+            flex-wrap: wrap; 
+        }
+        
+        .control-buttons-container button {
+            padding: 18px 25px;
+            border: none;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: 800;
+            flex-grow: 1;
+            min-width: 180px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .next-question-btn { 
+            background-color: #28a745; 
+            color: white; 
+            box-shadow: 0 5px 0 0 #1e7e34; 
+        }
+        .back-btn-feedback { 
+            background-color: #dc3545; 
+            color: white; 
+            box-shadow: 0 5px 0 0 #bd2130; 
+        }
+        .analyze-btn { 
+            background-color: #ff9800; 
+            color: #333; 
+            box-shadow: 0 5px 0 0 #f57c00; 
+        }
+        
+        .control-buttons-container button:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #000000; 
+        }
+
+        /* 1. نافذة التحليل المنبثقة (Toast Notification) - مستقلة وفي الأعلى */
+        #analysis-toast {
+            visibility: hidden; 
+            min-width: 450px;
+            background-color: #263238; 
+            color: #fff;
+            text-align: right;
+            border-radius: 10px;
+            padding: 25px;
+            position: fixed; 
+            z-index: 9999;
+            top: 30px; 
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            opacity: 0;
+            transition: opacity 0.5s, top 0.5s;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            font-weight: 600;
+            line-height: 1.6;
+            border-right: 5px solid #ff9800; 
+        }
+
+        #analysis-toast.show {
+            visibility: visible;
+            opacity: 1;
+            top: 50px;
+        }
+        
+        /* تحسين خطوط شاشة النتائج النهائية */
+        .results-box { 
+            padding: 40px; 
+            border-radius: 15px; 
+            margin-top: 30px; 
+            text-align: center; 
+            line-height: 2; 
+        }
+        
+        .results-box p { 
+            font-size: 28px; 
+            margin: 15px 0; 
+            font-weight: 700; 
+        }
+        #student-info-display { 
+            font-size: 32px; 
+            color: #dc3545; 
+            font-weight: 800; 
+        }
+        .results-box .score { 
+            font-size: 40px; 
+            font-weight: 900; 
+            display: inline-block;
+            margin-right: 15px;
+        }
+        
+        #final-message { 
+            padding: 25px; 
+            margin-top: 35px; 
+            background-color: #e6ffed; 
+            border: 3px dashed #28a745;
+            border-radius: 15px;
+            font-size: 26px; 
+            font-weight: 800; 
+            color: #004d40;
+        }
+        
+        /* 2. تحسين زر طباعة الشهادة وتوسيطه */
+        #print-cert-btn {
+            display: block; 
+            margin: 50px auto; 
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); /* مظهر أجمل باستخدام تدرج */
+            color: white;
+            font-weight: 900;
+            padding: 25px 40px;
+            font-size: 28px; 
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 7px 0 0 #004085; /* ظل ثلاثي الأبعاد أعمق */
+            transition: all 0.1s ease;
+            width: fit-content; /* لضمان عمل margin: auto للتوسيط */
+            letter-spacing: 1px;
+        }
+        #print-cert-btn:hover {
+             background: linear-gradient(135deg, #0056b3 0%, #004085 100%); 
+        }
+        #print-cert-btn:active {
+            transform: translateY(7px);
+            box-shadow: 0 0 0 #000000;
+        }
+        
+        /* توسيط اسم المعلم والـ QR */
+        .footer-credit { 
+            margin-top: 60px; 
+            padding-top: 25px; 
+            border-top: 1px solid #ddd; 
+            text-align: center;
+            font-size: 24px; 
+            color: #007bff; 
+            font-weight: 800; 
+            line-height: 1.5; 
+        }
+        .qr-code-container { 
+            margin: 20px auto 10px; 
+            max-width: 150px; 
+        }
+        
+        /* تنسيق الشهادة للطباعة (Print CSS) */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0; 
+            }
+            body * { visibility: hidden; }
+            .certificate-container, .certificate-container * {
+                visibility: visible;
+            }
+            .certificate-container {
+                position: absolute; 
+                left: 0; top: 0; 
+                width: 100%; 
+                height: 100%; 
+                margin: 0; 
+                padding: 50px; 
+                box-sizing: border-box; 
+                font-family: 'Cairo', sans-serif; 
+                direction: rtl; 
+                border: 20px solid #ffc107; 
+                background: #fffdf7;
+                box-shadow: inset 0 0 0 8px #007bff; 
+                line-height: 1.3; 
+            }
+            
+            .cert-header { 
+                color: #dc3545; 
+                font-size: 45px; 
+                border-bottom: 4px double #007bff; 
+                padding-bottom: 15px; 
+                margin-bottom: 15px; 
+                font-weight: 900;
+                text-align: center;
+            }
+            
+            .cert-date {
+                font-size: 26px; 
+                margin-top: -5px;
+                margin-bottom: 40px; 
+                text-align: center;
+            }
+
+            .cert-body { 
+                margin-bottom: 30px; 
+                text-align: center; 
+                line-height: 2; 
+            }
+
+            .cert-body p {
+                font-size: 28px; 
+                margin: 0;
+            }
+
+            .cert-name { 
+                font-size: 40px; 
+                color: #007bff; 
+                font-weight: 900; 
+                display: block; 
+                margin: 10px auto 20px; 
+                border-bottom: 3px solid #ff9800; 
+                padding-bottom: 8px;
+                max-width: 60%; 
+            }
+            .cert-grade { 
+                font-size: 30px; 
+                color: #555; 
+                font-weight: 700; 
+                display: block; 
+                margin: 0 auto 30px; 
+            }
+
+            .cert-message { 
+                font-size: 30px; 
+                color: #28a745; 
+                font-weight: 800; 
+                margin-top: 50px; 
+                border: 4px dashed #28a745; 
+                padding: 30px;
+                background-color: #f0fff0;
+                border-radius: 15px;
+                width: 75%; 
+                margin-left: auto;
+                margin-right: auto;
+            }
+            
+            .cert-footer { 
+                font-size: 24px; 
+                text-align: left; 
+                position: absolute; 
+                bottom: 50px; 
+                left: 50px;
+                line-height: 1.5;
+                color: #333;
+                font-weight: 700;
+                border-top: 2px solid #333;
+                padding-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="analysis-toast"></div>
+
+    <div id="start-screen" class="screen active">
+        <h1>👋 أهلاً بك في لعبة نجم الفهم القرائي</h1>
+        <h2>الرجاء إدخال بياناتك لبدء اللعبة</h2>
+        
+        <form id="start-form" class="start-form">
+            <input type="text" id="student-name" placeholder="الاسم ثلاثي" required>
+            <input type="text" id="student-grade" placeholder="الصف/الشعبة" required>
+            <button type="submit" class="start-btn">🚀 انطلق إلى اللعبة</button>
+        </form>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <h1>🎮 نجم النصوص – لعبة الفهم القرائي</h1>
+        <h2>📘 نص: الصدق منجاة</h2>
+
+        <div class="text-box">
+             **نص القراءة:** كان خالد طالبًا نشيطًا ومحبوبًا بين زملائه، لأنه يتحلى بصفات جميلة، أهمها الصدق. في أحد الأيام، وبينما كان يلعب في ساحة المدرسة، اصطدم بزجاج النافذة فكسره دون قصد. شعر بالخوف، وتردد في إخبار المعلم، لكنه تذكر أن والده دائمًا يقول له: "الصدق منجاة، والكذب مهلكة." **استجمع خالد شجاعته،** وذهب إلى المعلم وقال: "أنا من كسر الزجاج، وأعتذر." نظر إليه المعلم بابتسامة وقال: "أحسنت يا خالد، شجاعتك وصدقك يستحقان الثناء." لم يُعاقب خالد، بل أثنى عليه الجميع. في اليوم التالي، تحدث المعلم عن أهمية الصدق، وضرب مثالًا بخالد. شعر خالد بالفخر، وبدأ زملاؤه يقلدونه في قول الحقيقة. أصبح الصف أكثر صدقًا، وقلّت المشاكل. تعلم الطلاب أن الصدق يبني الثقة، ويجعل الإنسان محبوبًا بين الناس، ويقربه من رضا الله.
+        </div>
+
+        <div class="progress-and-back">
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+        <p id="progress-text" class="progress-text"></p>
+
+        <div id="questions-container"></div>
+    </div>
+
+    <div id="results-screen" class="screen">
+        <h1>🏆 النتيجة النهائية</h1>
+        <h2 id="student-info-display"></h2>
+        
+        <div class="results-box">
+            <p style="color: #28a745;">الإجابات الصحيحة: <span id="correct-count-display" class="score">0</span></p>
+            <p style="color: #dc3545;">الإجابات الخاطئة: <span id="incorrect-count-display" class="score">0</span></p>
+            <p style="color: #007bff;">النسبة المئوية: <span id="percentage-display" class="score">0%</span></p>
+            
+            <div id="final-message" class="message"></div>
+
+            <button id="print-cert-btn" style="display: none;">🏅 طباعة شهادة الإبداع النحوي</button>
+        </div>
+        
+        <div class="footer-credit">
+            إعداد وتصميم المعلم / **غزي بن مساعد الغزي**
+            
+            <div class="qr-code-container">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://t.me/Techni456_Channel" 
+                     alt="QR Code Channel Link">
+            </div>
+        </div>
+    </div>
+    
+    <div id="certificate-template" style="display: none;">
+        </div>
+
+
+    <script>
+        // 1. تعريف الأسئلة (كما هي)
+        const questions = [
+            { id: 1, text: "1. ✅ صح أو خطأ: كذب خالد على المعلم عندما كسر الزجاج.", options: ["صح", "خطأ"], correct: 1, explanation: "خالد لم يكذب، بل اعترف بما فعل، وهذا دليل على صدقه." },
+            { id: 2, text: "2. 🔘 ماذا قال والد خالد عن الصدق؟", options: ["الصدق راحة، والكذب ضرورة", "الصدق منجاة، والكذب مهلكة", "الصدق لا ينفع دائمًا"], correct: 1, explanation: "قال والده: الصدق منجاة، والكذب مهلكة – وهي حكمة تربوية عظيمة." },
+            { id: 3, text: "3. ✍️ أكمل الفراغ: الصدق يبني ______ ويجعل الإنسان ______.", options: ["المال – غنيًا", "الثقة – محبوبًا", "الشهرة – مشهورًا"], correct: 1, explanation: "الصدق يبني الثقة ويجعل الإنسان محبوبًا بين الناس." },
+            { id: 4, text: "4. 🔘 ما الصفة الجميلة التي كان يتمتع بها خالد وذكرت كأهم صفة؟", options: ["النشاط", "الصدق", "الشجاعة"], correct: 1, explanation: "أهم صفة كان يتحلى بها خالد هي الصدق." },
+            { id: 5, text: "5. ✅ صح أو خطأ: كسر خالد زجاج النافذة عمداً ليتسبب بالمشاكل.", options: ["صح", "خطأ"], correct: 1, explanation: "الزجاج كُسر 'دون قصد' عندما كان خالد يلعب." },
+            { id: 6, text: "6. 🔘 كيف كانت ردة فعل المعلم عندما اعترف خالد بكسر الزجاج؟", options: ["عاقبه بشدة", "وبخه أمام الطلاب", "نظر إليه بابتسامة وأثنى عليه"], correct: 2, explanation: "المعلم نظر إليه بابتسامة وقال: 'أحسنت يا خالد، شجاعتك وصدقك يستحقان الثناء.'" },
+            { id: 7, text: "7. ✍️ أكمل: شعر خالد بـ ______ بعد كسر الزجاج، لكنه تذكر نصيحة والده.", options: ["السعادة", "الخوف", "الغضب"], correct: 1, explanation: "شعر خالد بالخوف وتردد في البداية." },
+            { id: 8, text: "8. ✅ صح أو خطأ: النتيجة هي أن الطلاب بدأوا يقلدون خالد في قول الحقيقة.", options: ["صح", "خطأ"], correct: 0, explanation: "بدأ زملاؤه يقلدونه في قول الحقيقة، مما جعل الصف أكثر صدقاً." },
+            { id: 9, text: "9. 🔘 ما هي النتيجة التي تعلمها الطلاب بخصوص الثقة؟", options: ["الصدق يبني الثقة", "الكذب يبني الثقة", "الاعتراف بالخطأ يسبب الخسارة"], correct: 0, explanation: "تعلم الطلاب أن الصدق يبني الثقة." },
+            { id: 10, text: "10. ✍️ الصدق يبني الثقة ويجعل الإنسان محبوبًا، كما أنه يقربه من ______.", options: ["الشهرة", "رضا الله", "المال الكثير"], correct: 1, explanation: "تعلم الطلاب أن الصدق يقربه من رضا الله." }
+        ];
+
+        // 2. متغيرات حالة اللعبة
+        let current = 0;
+        let studentName = "";
+        let studentGrade = "";
+        let correctCount = 0;
+        let userAnswers = new Array(questions.length).fill(null).map(() => ({ selected: null, correctIndex: null, shuffledOptions: null }));
+
+        // دالة لخلط المصفوفة (Fisher-Yates)
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+        
+        // 3. دالة لعرض رسالة منبثقة (Toast Notification)
+        function showAnalysisToast(message) {
+            const toast = document.getElementById("analysis-toast");
+            toast.innerHTML = `<p style="margin: 0;">${message}</p>`;
+            toast.classList.add("show");
+
+            const duration = 5000; 
+            
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, duration);
+        }
+
+        // 4. دالة بدء الاختبار
+        document.getElementById('start-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            studentName = document.getElementById('student-name').value.trim();
+            studentGrade = document.getElementById('student-grade').value.trim();
+            
+            if (studentName && studentGrade) {
+                document.getElementById('start-screen').classList.remove('active');
+                document.getElementById('quiz-screen').classList.add('active');
+                renderQuestion(current);
+            } else {
+                alert("الرجاء إدخال الاسم والصف للمتابعة.");
+            }
+        });
+
+        // 5. دالة تحديث شريط التقدم
+        function updateUI() {
+            const totalQuestions = questions.length;
+            const percentage = ((current + 1) / totalQuestions) * 100; 
+            
+            document.getElementById('progress-bar').style.width = percentage + '%';
+            document.getElementById('progress-text').textContent = 
+                `السؤال ${current + 1} من ${totalQuestions}`;
+        }
+
+        // 6. دالة عرض السؤال (مع تطبيق الخلط)
+        function renderQuestion(index) {
+            if (index >= questions.length) {
+                showResults();
+                return;
+            }
+            
+            if (index < questions.length) {
+                 updateUI(); 
+            }
+
+            document.getElementById('quiz-screen').classList.add('active'); 
+
+            const container = document.getElementById("questions-container");
+            container.innerHTML = "";
+
+            const q = questions[index];
+            const box = document.createElement("div");
+            box.className = "question-box active";
+
+            const qText = document.createElement("h3");
+            qText.textContent = q.text;
+            box.appendChild(qText);
+
+            let optionsToDisplay;
+            let currentCorrectIndex;
+
+            if (userAnswers[index].shuffledOptions === null) {
+                let optionsWithIndex = q.options.map((text, i) => ({ text, originalIndex: i }));
+                optionsToDisplay = shuffle(optionsWithIndex);
+                
+                const newCorrectOption = optionsToDisplay.findIndex(opt => opt.originalIndex === q.correct);
+                
+                userAnswers[index].shuffledOptions = optionsToDisplay;
+                userAnswers[index].correctIndex = newCorrectOption;
+                currentCorrectIndex = newCorrectOption;
+
+            } else {
+                optionsToDisplay = userAnswers[index].shuffledOptions;
+                currentCorrectIndex = userAnswers[index].correctIndex;
+            }
+
+            const hasAnswered = userAnswers[index].selected !== null;
+
+            optionsToDisplay.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.textContent = opt.text;
+                btn.className = "option-button"; 
+                btn.onclick = () => handleAnswer(i, index, box, currentCorrectIndex);
+                
+                if (hasAnswered) {
+                    btn.disabled = true;
+                    if (i === userAnswers[index].selected) {
+                        btn.classList.add(i === currentCorrectIndex ? 'correct-answer' : 'incorrect-answer');
+                    } else if (i === currentCorrectIndex) {
+                        // تلوين الإجابة الصحيحة بشكل خفيف إذا كانت مختارة خطأ
+                        btn.classList.add('correct-answer');
+                        btn.style.opacity = 0.7; 
+                    }
+                }
+                box.appendChild(btn);
+            });
+
+            const feedback = document.createElement("div");
+            feedback.className = "feedback";
+            box.appendChild(feedback);
+
+            if (hasAnswered) {
+                displayControlButtons(userAnswers[index].selected, currentCorrectIndex, q.explanation, box);
+            }
+
+            container.appendChild(box);
+        }
+
+
+        // 7. دالة معالجة الإجابة
+        function handleAnswer(selected, questionIndex, questionBox, currentCorrectIndex) {
+            if (userAnswers[questionIndex].selected === null) {
+                const isCorrect = (selected === currentCorrectIndex);
+                if (isCorrect) { correctCount++; } 
+            }
+            
+            userAnswers[questionIndex].selected = selected;
+            
+            const optionButtons = questionBox.querySelectorAll(".option-button");
+            optionButtons[selected].classList.add(selected === currentCorrectIndex ? 'correct-answer' : 'incorrect-answer');
+            optionButtons.forEach(btn => btn.disabled = true);
+            
+            // تلوين الإجابة الصحيحة إذا كانت إجابة المستخدم خاطئة
+            if (selected !== currentCorrectIndex) {
+                 optionButtons[currentCorrectIndex].classList.add('correct-answer');
+                 optionButtons[currentCorrectIndex].style.opacity = 0.7; 
+            }
+
+            displayControlButtons(selected, currentCorrectIndex, questions[questionIndex].explanation, questionBox);
+        }
+        
+        // 8. دالة عرض الأزرار الثلاثة (التحكم)
+        function displayControlButtons(selected, correct, explanation, questionBox) {
+            const feedback = questionBox.querySelector(".feedback");
+            feedback.innerHTML = ""; 
+
+            const controlBtnContainer = document.createElement("div");
+            controlBtnContainer.className = "control-buttons-container";
+            feedback.appendChild(controlBtnContainer);
+            
+            // 1. زر الرجوع
+            if (current > 0) {
+                const backBtn = document.createElement("button");
+                backBtn.textContent = `السؤال السابق`; 
+                backBtn.className = "back-btn-feedback";
+                backBtn.onclick = () => {
+                    current--;
+                    renderQuestion(current);
+                };
+                controlBtnContainer.appendChild(backBtn); 
+            } else {
+                const dummy = document.createElement("div");
+                dummy.style.minWidth = "180px"; 
+                dummy.style.flexGrow = "1";
+                controlBtnContainer.appendChild(dummy);
+            }
+
+            // 2. زر تحليل الإجابة (يستخدم Toast)
+            const analyzeBtn = document.createElement("button");
+            analyzeBtn.textContent = `💡 تحليل الإجابة`;
+            analyzeBtn.className = "analyze-btn";
+            analyzeBtn.onclick = () => {
+                const q = questions[current];
+                const isCorrect = (selected === correct);
+                const resultText = isCorrect ? "✅ إجابتك صحيحة!" : "❌ إجابتك غير صحيحة.";
+                // تم التأكد من تنسيق الرسالة لتبدو واضحة في الـ Toast
+                const message = `<p style="font-size: 20px; font-weight: 800; border-bottom: 2px dashed #fff; padding-bottom: 10px; margin-bottom: 10px;">تحليل السؤال ${current + 1}</p>${resultText} <br>**الشرح:** ${q.explanation}`;
+                showAnalysisToast(message);
+            };
+            controlBtnContainer.appendChild(analyzeBtn); 
+            
+            // 3. زر السؤال التالي/النتائج
+            const nextBtn = document.createElement("button");
+            nextBtn.textContent = (current < questions.length - 1) ? `السؤال التالي` : `🥳 عرض النتيجة النهائية`;
+            nextBtn.className = "next-question-btn";
+            nextBtn.onclick = () => {
+                current++;
+                renderQuestion(current);
+            };
+            controlBtnContainer.appendChild(nextBtn); 
+        }
+
+        // 9. دالة عرض النتائج النهائية
+        function showResults() {
+            document.getElementById('quiz-screen').classList.remove('active');
+            document.getElementById('results-screen').classList.add('active');
+
+            const totalQuestions = questions.length;
+            const incorrectCount = totalQuestions - correctCount;
+            const percentage = ((correctCount / totalQuestions) * 100).toFixed(1);
+            
+            let finalMessage = "";
+            
+            const printBtn = document.getElementById('print-cert-btn');
+            if (correctCount >= totalQuestions * 0.8) {
+                printBtn.style.display = 'block';
+            } else {
+                printBtn.style.display = 'none';
+            }
+
+            if (correctCount === totalQuestions) {
+                finalMessage = "مذهل! لقد أتقنت الفهم القرائي وحصلت على علامة كاملة. أنت نجم النصوص بلا منازع! ⭐";
+            } else if (correctCount >= totalQuestions * 0.9) {
+                finalMessage = "أداء استثنائي! فهمك للنص عميق وممتاز. استمر في التألق! 🌟";
+            } else if (correctCount >= totalQuestions * 0.7) {
+                finalMessage = "عمل رائع! استوعبت معظم النقاط الرئيسية في النص. لديك أساس قوي جداً. 👍";
+            } else {
+                finalMessage = "تحتاج إلى مراجعة النص مرة أخرى بتأنٍ. القراءة المتعمقة هي مفتاح الحل. يمكنك فعلها! 📚";
+            }
+
+            document.getElementById('student-info-display').innerHTML = `الطالب: <span style="color:#dc3545">${studentName}</span> | الصف: <span style="color:#dc3545">${studentGrade}</span>`;
+            document.getElementById('correct-count-display').textContent = correctCount;
+            document.getElementById('incorrect-count-display').textContent = incorrectCount; 
+            document.getElementById('percentage-display').textContent = `${percentage}%`;
+            
+            const msgElement = document.getElementById('final-message');
+            msgElement.textContent = finalMessage;
+        }
+        
+        // 10. دالة طباعة شهادة الإتقان مع الصياغة الجديدة
+        document.getElementById('print-cert-btn').onclick = () => {
+            const totalQuestions = questions.length;
+            const percentage = ((correctCount / totalQuestions) * 100).toFixed(1);
+
+            let certMessage = "";
+            if (percentage == 100) {
+                certMessage = "بكل فخر واعتزاز، نمنحك وسام التفوق والتميز لحصولك على العلامة الكاملة. استمر في هذا الإبداع يا نجمنا اللامع! 💯";
+            } else if (percentage >= 90) {
+                certMessage = "أداؤك كان قوياً ومميزاً جداً! أنت تتمتع بمهارات فهم قرائي استثنائية. نتمنى لك المزيد من النجاح والتقدم. ✨";
+            } else if (percentage >= 80) {
+                certMessage = "مستوى رائع وإبداع ملحوظ في فهم وتحليل النصوص. اجتهادك يؤتي ثماره، فخورون بما حققته. 👏";
+            } else {
+                certMessage = "نشجعك على المراجعة المستمرة لترتقي بمستواك. ثقتنا بك كبيرة لتحقيق الأفضل في المرات القادمة.";
+            }
+
+            const certHTML = `
+                <div class="certificate-container" id="printable-cert">
+                    <div style="text-align: center;">
+                        <h1 class="cert-header">شهادة الإبداع النحوي</h1>
+                        <p class="cert-date">العام الدراسي: 2025-2024</p>
+                    </div>
+                    
+                    <div class="cert-body">
+                        <p>تمنح هذه الشهادة للطالبـ / بـة :</p>
+                        <span class="cert-name">${studentName}</span>
+                        <p>في الصف:</p>
+                        <span class="cert-grade">${studentGrade}</span>
+                        
+                        <div class="cert-message">
+                            ${certMessage}
+                            <p style="font-size: 24px; margin-top: 15px;">نسبة الإنجاز: ${percentage}%</p>
+                        </div>
+                    </div>
+
+                    <p class="cert-footer">شكراً لك، أبدعت في الإجابة / معلمك،،،</p>
+                </div>
+            `;
+            
+            const printWindow = window.open('', '', 'height=800,width=800');
+            printWindow.document.write('<html><head><title>شهادة إبداع</title>');
+            printWindow.document.write('<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">');
+            printWindow.document.write('<style>');
+            printWindow.document.write(document.querySelector('style').textContent); 
+            printWindow.document.write('</style></head><body>');
+            printWindow.document.write(certHTML);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+        };
+
+        // عند التحميل، تأكد من إظهار شاشة البداية
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('start-screen').classList.add('active');
+        });
+    </script>
+</body>
+</html>
